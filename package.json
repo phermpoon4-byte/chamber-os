@@ -1,0 +1,28 @@
+{
+  "name": "chamber-os",
+  "private": true,
+  "workspaces": [
+    "simulator",
+    "dashboard"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "native": "make -C firmware",
+    "dev:all": "npm run native && concurrently -k -n twin,ui 'npm run dev -w simulator' 'npm run dev -w dashboard'",
+    "test:cpp": "make -C firmware test",
+    "test:sim": "npm run native && npm test -w simulator",
+    "typecheck": "tsc -p simulator --noEmit && tsc -p dashboard --noEmit && tsc -p e2e --noEmit",
+    "build": "npm run native && npm run build --workspaces",
+    "test:e2e": "playwright test",
+    "qa": "npm run test:cpp && npm run test:sim && npm run typecheck && npm run build && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.1",
+    "typescript": "~5.9.3",
+    "prettier": "^3.6.2"
+  }
+}

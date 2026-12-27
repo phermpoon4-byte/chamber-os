@@ -1,0 +1,8 @@
+.venv/
+.pio/
+node_modules/
+build/
+dist/
+test-results/
+playwright-report/
+*.log
