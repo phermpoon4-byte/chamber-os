@@ -1,36 +1,52 @@
 #ifndef ARDUINO
 #include "protocol.hpp"
-#include <iostream>
 
 struct Pipe : Hardware {
+    Chamber chamber;
     Sample input;
     Sample read() override { return input; }
     void drive(const Output &) override {} // serialized from Chamber::out
-};
 
-int main() {
-    Chamber c;
-    Pipe pipe;
-    std::string line;
-    while (std::getline(std::cin, line)) {
+    std::string receive(const std::string &line) {
         JsonDocument j;
         if (line.size() <= 512 && !deserializeJson(j, line)) {
             if (j["type"] == "sample" && j["ms"].is<uint32_t>() && j["age"].is<uint32_t>() &&
                 j["minute"].is<int>() && bounded(j["minute"], 0, 1439)) {
-                pipe.input = {j["ms"],
-                              j["age"],
-                              j["minute"],
-                              j["temp"] | double(NAN),
-                              j["rh"] | double(NAN),
-                              j["lux"] | double(NAN)};
-                c.tick(pipe);
-                std::cout << telemetry(c) << std::endl;
-                continue;
+                input = {j["ms"], j["age"], j["minute"], j["temp"] | double(NAN),
+                         j["rh"] | double(NAN), j["lux"] | double(NAN)};
+                chamber.tick(*this);
+                return telemetry(chamber);
             }
-            if (configure(c, j.as<JsonObjectConst>()))
-                continue;
+            if (configure(chamber, j.as<JsonObjectConst>()))
+                return {};
         }
-        std::cout << errorLine << std::endl;
+        return errorLine;
+    }
+};
+
+#ifdef __wasm__
+// Each browser instance has a private controller. One null-terminated JSON
+// message per call, using the same 512-byte limit as the native pipe.
+extern "C" char *inbox() {
+    static char buffer[513];
+    return buffer;
+}
+extern "C" const char *exchangeLine() {
+    static Pipe pipe;
+    static std::string reply;
+    reply = pipe.receive(inbox());
+    return reply.c_str();
+}
+#else
+#include <iostream>
+int main() {
+    Pipe pipe;
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        auto reply = pipe.receive(line);
+        if (!reply.empty())
+            std::cout << reply << std::endl;
     }
 }
+#endif
 #endif

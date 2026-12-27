@@ -48,7 +48,7 @@ export function TwinPanel({ f, schedule }: { f: Frame; schedule: () => void }) {
           </button>
         </div>
         <img
-          src="/chamber.png"
+          src={import.meta.env.BASE_URL + 'chamber.png'}
           alt="Cultivation chamber with LED lights and hydroponic plants"
           className={f.led ? '' : 'night'}
         />

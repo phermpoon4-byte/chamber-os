@@ -1,13 +1,13 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import { once } from 'node:events';
-import { validCommand, type Frame } from '../../shared/protocol.js';
+import { validCommand } from '../../shared/protocol.js';
 import { Twin } from './twin.js';
 
 export async function serve(port: number, warmup = 600, interval = 500) {
   const twin = new Twin();
-  const frames: Frame[] = [];
+
   // Run a real cold start before listening so a new session has a trend.
-  for (let i = 0; i <= warmup; i++) frames.push(await twin.tick());
+  const frames = await twin.warmup(warmup);
   const server = new WebSocketServer({ host: '127.0.0.1', port, path: '/ws', maxPayload: 512 });
   server.on('connection', (socket, req) => {
     socket.on('error', () => socket.terminate());

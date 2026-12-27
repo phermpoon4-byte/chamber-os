@@ -32,7 +32,7 @@ function App() {
       <header>
         <div className="wrap topbar">
           <div className="brand">
-            <img src="/leaf.svg" alt="" />
+            <img src={import.meta.env.BASE_URL + 'leaf.svg'} alt="" />
             Canopy<span>OS</span>
           </div>
           <nav>
@@ -52,7 +52,7 @@ function App() {
             <span role="status">{online ? 'Connected' : 'Connecting…'}</span>
             <span className="chip">
               <Cpu />
-              ESP32
+              {import.meta.env.MODE === 'pages' ? 'Browser simulation' : 'ESP32'}
             </span>
           </div>
         </div>
@@ -103,7 +103,7 @@ function App() {
               </button>
             </div>
           </div>
-          {!online && (
+          {!online && !error && (
             <div role="alert" className="alert">
               Connection lost. Showing last readings while reconnecting.
             </div>
@@ -136,6 +136,10 @@ function App() {
           </div>
           {schedule && <Schedule f={f} send={send} close={() => setSchedule(false)} />}
         </main>
+      ) : error ? (
+        <div role="alert" className="wrap alert danger">
+          {error}
+        </div>
       ) : (
         <div className="text-center p-24 text-slate-500">Connecting to the digital twin…</div>
       )}

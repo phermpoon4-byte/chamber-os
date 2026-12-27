@@ -16,13 +16,14 @@
     "typecheck": "tsc -p simulator --noEmit && tsc -p dashboard --noEmit && tsc -p e2e --noEmit",
     "build": "npm run native && npm run build --workspaces",
     "test:e2e": "playwright test",
-    "qa": "npm run test:cpp && npm run test:sim && npm run typecheck && npm run build && npm run test:e2e"
+    "qa": "npm run test:cpp && npm run test:sim && npm run typecheck && npm run build && npm run test:e2e",
+    "build:pages": "make -C firmware build/controller.wasm && npm run build -w dashboard -- --mode pages --base=/chamber-os/"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "@types/node": "^24.0.0",
     "concurrently": "^9.2.1",
-    "typescript": "~5.9.3",
-    "prettier": "^3.6.2"
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3"
   }
 }

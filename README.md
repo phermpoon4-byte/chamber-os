@@ -2,6 +2,12 @@
 
 ควบคุมอุณหภูมิและความชื้นด้วย C++ ชุดเดียวกันบน ESP32 และ PC ตัวจำลองใช้ Node.js/TypeScript เชื่อมกับไบนารี C++ ผ่าน stdin/stdout ส่วน Dashboard ใช้ React, TypeScript และ Tailwind CSS
 
+## GitHub Pages
+
+[เปิดตู้จำลองในเบราว์เซอร์](https://phermpoon4-byte.github.io/chamber-os/) ได้โดยไม่ต้องติดตั้ง Node.js หรือเชื่อมบอร์ด รุ่นนี้ใช้ WebAssembly ที่คอมไพล์จาก C++ ตัวเดียวกับ PC และใช้ฟิสิกส์ชุดเดียวกัน แต่ละแท็บมีตู้จำลองแยกกัน การรีเฟรชจะเริ่มใหม่ และเบราว์เซอร์อาจชะลอเวลาจำลองเมื่อซ่อนแท็บ
+
+GitHub Actions ใช้ `npm ci` และ `npm run build:pages` ที่รากโปรเจกต์ จากนั้นเผยแพร่เฉพาะ `dashboard/dist` บนเส้นทาง `/chamber-os/` เมื่อ push ไปที่ `main` หรือสั่ง Run workflow หากต้องการทดสอบรุ่นนี้ในเครื่อง ให้ติดตั้ง [WASI SDK 35](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35) แล้วตั้ง `WASI_SDK_PATH` เป็นโฟลเดอร์ SDK ก่อน build จากนั้นรัน `npm exec -w dashboard -- vite preview --base=/chamber-os/` แล้วเปิดเส้นทาง `/chamber-os/` ที่พอร์ตที่แสดง
+
 ## รันบน PC
 
 ใช้ Linux, macOS หรือ WSL พร้อม Node.js 22.13 ขึ้นไป, npm, GNU Make และคอมไพเลอร์ C++17 ที่เรียกด้วย g++ ได้ เริ่มจากรากโปรเจกต์

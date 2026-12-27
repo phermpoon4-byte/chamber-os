@@ -26,3 +26,7 @@ RH      = 100 w / w_sat(T)
 ```
 
 C is 2700 J/K. Water density w in g/m³ is capped at saturation using a Tetens approximation. Normal outside air oscillates around 21.5°C with small deterministic changes in moisture and sensor noise. Heatwave raises air temperature to 55°C. LED input is binary. The model averages relay duty and omits detailed airflow, latent heat and crop growth. Parameters describe a demonstration chamber and are not measurements of a physical cabinet.
+
+## GitHub Pages
+
+The Pages workflow publishes only the Vite output from `dashboard/dist` under `/chamber-os/`. In Pages mode the dashboard instantiates a WebAssembly build of the same C++ JSON pipe in each tab. Both that adapter and the Node child process feed the same TypeScript simulation, metrics and 500 ms updates. The Pages site has no server, shared state or hardware access. Reloading starts a fresh simulation. Normal local builds keep the WebSocket transport and require no WASI compiler.

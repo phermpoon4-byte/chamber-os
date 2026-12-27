@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Frame, Response, Command } from '../../shared/protocol';
 
 export function useSession() {
-  const ws = useRef<WebSocket | null>(null);
+  const dispatch = useRef<((cmd: Command) => void) | null>(null);
   const [online, setOnline] = useState(false);
   const [frames, setFrames] = useState<Frame[]>([]);
   const [error, setError] = useState('');
@@ -10,31 +10,68 @@ export function useSession() {
     let disposed = false,
       timer: number,
       deadline: number;
+    function receive(msg: Response) {
+      if (disposed) return;
+      if (msg.type === 'error') {
+        setError(msg.message);
+        return;
+      }
+      setOnline(true);
+      if (msg.type === 'history') setFrames(msg.frames);
+      else
+        setFrames((prev) => [
+          ...(prev.at(-1)?.ms === msg.ms ? prev.slice(0, -1) : prev).slice(-1800),
+          msg,
+        ]);
+    }
+
+    if (import.meta.env.MODE === 'pages') {
+      let interval: number;
+      function fail(e: unknown) {
+        clearInterval(interval);
+        dispatch.current = null;
+        if (!disposed) {
+          console.error(e);
+          setOnline(false);
+          setError('The browser simulation could not run. Reload the page to retry.');
+        }
+      }
+      import('./browser')
+        .then(async ({ createSimulation }) => {
+          const twin = await createSimulation();
+          const frames = await twin.warmup();
+          if (disposed) return;
+          dispatch.current = (cmd) => twin.command(cmd);
+          receive({ type: 'history', frames });
+          interval = window.setInterval(() => twin.tick().then(receive).catch(fail), 500);
+        })
+        .catch(fail);
+      return () => {
+        disposed = true;
+        dispatch.current = null;
+        clearInterval(interval);
+      };
+    }
+
+    let socket: WebSocket;
     function connect() {
-      const socket = (ws.current = new WebSocket(
+      socket = new WebSocket(
         (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws',
-      ));
+      );
       function heartbeat() {
         window.clearTimeout(deadline);
         deadline = window.setTimeout(() => socket.close(), 4000);
       }
       heartbeat();
+      socket.onopen = () => {
+        dispatch.current = (cmd) => socket.send(JSON.stringify(cmd));
+      };
       socket.onmessage = (event) => {
         heartbeat();
-        const msg: Response = JSON.parse(event.data);
-        if (msg.type === 'error') {
-          setError(msg.message);
-          return;
-        }
-        setOnline(true);
-        if (msg.type === 'history') setFrames(msg.frames);
-        else
-          setFrames((prev) => [
-            ...(prev.at(-1)?.ms === msg.ms ? prev.slice(0, -1) : prev).slice(-1800),
-            msg,
-          ]);
+        receive(JSON.parse(event.data));
       };
       socket.onclose = () => {
+        dispatch.current = null;
         window.clearTimeout(deadline);
         setOnline(false);
         if (!disposed) timer = window.setTimeout(connect, 1200);
@@ -45,13 +82,13 @@ export function useSession() {
       disposed = true;
       clearTimeout(timer);
       clearTimeout(deadline);
-      ws.current?.close();
+      socket.close();
     };
   }, []);
   function send(cmd: Command) {
-    if (ws.current?.readyState === WebSocket.OPEN) {
+    if (dispatch.current) {
       setError('');
-      ws.current.send(JSON.stringify(cmd));
+      dispatch.current(cmd);
     } else setError('Connection lost. Reconnect to send a command.');
   }
   return { online, frames, send, error };

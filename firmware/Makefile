@@ -10,3 +10,9 @@ build/tests: tests/main.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) $< -o $@
 test: build/tests
 	./build/tests
+
+WASI_SDK_PATH ?= /opt/wasi-sdk
+build/controller.wasm: src/native.cpp $(HEADERS)
+	mkdir -p build
+	"$(WASI_SDK_PATH)/bin/clang++" $(CXXFLAGS) -Oz -fno-exceptions -fno-rtti \
+		-mexec-model=reactor -Wl,--export=inbox,--export=exchangeLine,--strip-all $< -o $@
